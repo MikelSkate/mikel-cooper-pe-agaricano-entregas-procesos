@@ -14,7 +14,7 @@ import java.util.concurrent.Semaphore;
 
 public class ejercicio4 {
 
-    static final int REPETICIONES = 1;   // cuántas veces se repite la frase
+    static final int REPETICIONES = 100000;   // cuántas veces se repite la frase
     static String cadena;                // compartido: solo se LEE
     static int cantidad = 0;             // compartido: se ESCRIBE -> sección crítica
     static Semaphore sem;                // UN semáforo para todos los hilos
@@ -28,6 +28,17 @@ public class ejercicio4 {
 
         @Override
         public void run() {
+            for (int i = 0; i < cadena.length(); i++) {
+                if (cadena.charAt(i) == letra) {
+                    try {
+                        sem.acquire();
+                        cantidad++;
+                        sem.release();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    } 
+                }
+            }
             // COMPLETAR 4: recorre la cadena letra a letra (pista: length() y charAt(i)).
             //         Si la letra es la de este hilo, suma 1 a "cantidad".
 
@@ -42,6 +53,7 @@ public class ejercicio4 {
                 .repeat(REPETICIONES);
 
         // COMPLETAR 1: crea el semáforo con 1 permiso (un hilo a la vez)
+        sem = new Semaphore(1);
 
         char[] vocales = {'a', 'e', 'i', 'o', 'u'};
         Thread[] hilos = new Thread[5];
@@ -49,8 +61,17 @@ public class ejercicio4 {
         // COMPLETAR 2: para cada vocal, crea su Contador, mételo en un Thread,
         //         guárdalo en el array "hilos" y arráncalo
 
+        for (int i = 0; i < vocales.length; i++) {
+            Contador c = new Contador(vocales[i]); 
+            hilos[i] = new Thread(c);                
+            hilos[i].start();                        
+        }
 
         // COMPLETAR 3: espera a que terminen los 5 hilos
+
+        for (int i = 0; i < hilos.length; i++) {
+            hilos[i].join();   // método que "espera a que termine" (empieza por j)
+        }
 
 
         System.out.println("Se han encontrado " + cantidad + " vocales (deberían ser "
