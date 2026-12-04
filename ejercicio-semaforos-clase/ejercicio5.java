@@ -18,8 +18,8 @@ public class ejercicio5 {
 
     // COMPLETAR 3: este método es la sección crítica. Haz que sume 1 a
     //              "cantidad" y que solo pueda ejecutarlo un hilo a la vez.
-    static void sumarVocal() {
-
+    static synchronized void sumarVocal() {
+        cantidad++;
     }
 
     static class Contador implements Runnable {
@@ -33,7 +33,11 @@ public class ejercicio5 {
         public void run() {
             // COMPLETAR 4: recorre la cadena letra a letra y, cada vez que
             //              encuentres la letra de este hilo, llama a sumarVocal().
-
+            for (int i = 0; i < cadena.length(); i++) {
+                if (cadena.charAt(i) == letra) {
+                    sumarVocal();
+                }
+            }
         }
     }
 
@@ -46,9 +50,16 @@ public class ejercicio5 {
 
         // COMPLETAR 1: para cada vocal, crea su Contador, mételo en un Thread,
         //              guárdalo en el array "hilos" y arráncalo
-
-
+        for (int i = 0; i < vocales.length; i++) {
+            Contador c = new Contador(vocales[i]); 
+            hilos[i] = new Thread(c);                
+            hilos[i].start();                        
+        }
+        
         // COMPLETAR 2: espera a que terminen los 5 hilos
+        for (int i = 0; i < hilos.length; i++) {
+            hilos[i].join();
+        }
 
 
         System.out.println("Se han encontrado " + cantidad + " vocales (deberían ser "
