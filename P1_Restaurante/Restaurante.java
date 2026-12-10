@@ -20,7 +20,7 @@ import java.util.concurrent.Semaphore;
 
 public class Restaurante {
 
-    static int SEGUNDO = 50;              // ms que dura "1 segundo" de la práctica
+    static int SEGUNDO = 1000;              // ms que dura "1 segundo" de la práctica
 
     static Mostrador pizzas;                // los dos mostradores (se crean en el main)
     static Mostrador bocadillos;
@@ -123,29 +123,45 @@ public class Restaurante {
 
             System.out.println("CLIENTE " + id + ": entro y miro la carta...");
 
-            // Todo lo de aquí abajo va dentro de un try/catch (sleep y acquire).
+            try {
+                m = r.nextBoolean() ? pizzas : bocadillos;
+                quiero = (int) (Math.random() * 4) + 1;
+                sleep(10 * SEGUNDO);
+                System.out.println("CLIENTE " + id + ", quiere " + quiero + " " + m.producto);
+                while (tengo < quiero) {
+                    m.sem.acquire();
+                    int necesito = quiero - tengo;
+                    if (necesito > m.disponibles) {
+                        tengo = tengo + m.disponibles;
+                        System.out.println("CLIENTE " + id + ", cojo " + m.disponibles + " " + m.producto);
+                        m.disponibles = 0;         
+                    } else {
+                        tengo = tengo + necesito;
+                        m.disponibles = m.disponibles - necesito;
+                        System.out.println("CLIENTE " + id + ", cojo " + necesito + " " + m.producto);
+                    }
+                    m.sem.release();
+                    
+                    if (tengo < quiero) {
+                        System.out.println("CLIENTE " + id + ": me faltan " + (quiero - tengo) + ", espero 10 segundos");
+                        sleep(10 * SEGUNDO);
+                    }
+                }
 
-            // COMPLETAR 7: elige al azar el mostrador (r.nextBoolean()) y la
-            //   cantidad de 1 a 4 (r.nextInt(4) da de 0 a 3). Tarda 10 segundos
-            //   en decidirse. Después escribe qué quiere.
-            m = pizzas;             // <- borra estas dos líneas
-            quiero = 1;             //    al hacer el COMPLETAR 7
+                semCaja.acquire();
+                    if (m.producto.equals("pizza")) {
+                        pizzasVendidas = pizzasVendidas + quiero;
+                    } else {
+                        bocadillosVendidos = bocadillosVendidos + quiero;
+                    }
+                    recaudado = recaudado + (quiero * m.precio);
+                semCaja.release();
+                System.out.println("CLIENTE " + id + ": ha pagado " + (quiero * m.precio) + " €");
 
 
-            // COMPLETAR 8: mientras tengo < quiero:
-            //   - acquire del semáforo del mostrador
-            //   - coge los que le faltan, o los que haya si no hay bastantes,
-            //     y réstalos de m.disponibles
-            //   - release
-            //   - súmalos a "tengo" y escribe cuántos ha cogido
-            //   - si aún le faltan: se aparta del mostrador y espera 10 segundos
-            //     (¿antes o después del release? -> pregunta 5 de la guía)
-
-
-            // COMPLETAR 9: paga. Dentro de semCaja: suma "quiero" a pizzasVendidas
-            //   o a bocadillosVendidos (pista: m == pizzas) y quiero * m.precio
-            //   a recaudado. Fuera ya del semáforo, escribe cuánto ha pagado y se despide.
-
+            } catch (InterruptedException  e) {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -178,7 +194,14 @@ public class Restaurante {
 
         // COMPLETAR 10: espera a que terminen TODOS los clientes (join), cierra
         //   el restaurante (abierto = false) y espera a los dos cocineros (join)
+        for (int i = 0; i < clientes.length; i++) {
+            clientes[i].join();
+        }
 
+        abierto = false;
+
+        pizzero.join();
+        bocatero.join();
 
         System.out.println();
         System.out.println("===== EL RESTAURANTE HA CERRADO =====");
