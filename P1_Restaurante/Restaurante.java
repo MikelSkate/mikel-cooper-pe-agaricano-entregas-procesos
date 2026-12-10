@@ -131,17 +131,19 @@ public class Restaurante {
                 while (tengo < quiero) {
                     m.sem.acquire();
                     int necesito = quiero - tengo;
+                    int cojo;
                     if (necesito > m.disponibles) {
+                        cojo = m.disponibles;
                         tengo = tengo + m.disponibles;
-                        System.out.println("CLIENTE " + id + ", cojo " + m.disponibles + " " + m.producto);
-                        m.disponibles = 0;         
+                        m.disponibles = 0;
                     } else {
+                        cojo = necesito;
                         tengo = tengo + necesito;
                         m.disponibles = m.disponibles - necesito;
-                        System.out.println("CLIENTE " + id + ", cojo " + necesito + " " + m.producto);
                     }
                     m.sem.release();
-                    
+                    System.out.println("CLIENTE " + id + ", cojo " + cojo + " " + m.producto);
+
                     if (tengo < quiero) {
                         System.out.println("CLIENTE " + id + ": me faltan " + (quiero - tengo) + ", espero 10 segundos");
                         sleep(10 * SEGUNDO);
@@ -156,10 +158,9 @@ public class Restaurante {
                     }
                     recaudado = recaudado + (quiero * m.precio);
                 semCaja.release();
-                System.out.println("CLIENTE " + id + ": ha pagado " + (quiero * m.precio) + " €");
+                System.out.println("CLIENTE " + id + ": ha pagado " + (quiero * m.precio) + " € y se despide. ¡Adiós!");
 
-
-            } catch (InterruptedException  e) {
+            } catch (InterruptedException e) {
                 e.printStackTrace();
             }
         }
@@ -172,11 +173,10 @@ public class Restaurante {
 
         semCaja = new Semaphore(1);
         Semaphore semMostradorPizzas = new Semaphore(1);
-        Semaphore semMostradorBocatas = new Semaphore(1); 
+        Semaphore semMostradorBocatas = new Semaphore(1);
 
-        pizzas = new Mostrador ("pizza", 12, semMostradorPizzas);
-        bocadillos = new Mostrador ("bocadillo", 6, semMostradorBocatas);
-        
+        pizzas = new Mostrador("pizza", 12, semMostradorPizzas);
+        bocadillos = new Mostrador("bocadillo", 6, semMostradorBocatas);
 
         Pizzero pizzero = new Pizzero();
         pizzero.start();
@@ -191,9 +191,7 @@ public class Restaurante {
             cliente.start();
         }
 
-
-        // COMPLETAR 10: espera a que terminen TODOS los clientes (join), cierra
-        //   el restaurante (abierto = false) y espera a los dos cocineros (join)
+        // Cuando se han ido todos los clientes, se cierra y se espera a los cocineros
         for (int i = 0; i < clientes.length; i++) {
             clientes[i].join();
         }

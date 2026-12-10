@@ -17,6 +17,8 @@ Los crea el main de Restaurante.
 
 Los clientes esperan entre ellos si piden lo mismo. También puede llegar a ocurrir que el pizzero o el bocatero tenga que esperar a su cliente para que coja la pizza o el bocata, respectivamente.
 
+Además, el main espera con `join()` a que terminen todos los clientes, cierra el restaurante y después espera con `join()` al pizzero y al bocatero antes de sacar el resumen.
+
 ---
 
 ## 2. Variables compartidas
@@ -25,9 +27,9 @@ Los clientes esperan entre ellos si piden lo mismo. También puede llegar a ocur
 
 **Respuesta:**
 
-- numero de pizzas y bocadillos, la comparten Pizzero y cliente o Bocatero y cliente
-- la caja, puede haber varios clientes sumando a la vez
-- si esta abierto pizzero y bocatero
+- numero de pizzas y bocadillos en el mostrador (`disponibles`), la comparten Pizzero y cliente o Bocatero y cliente: el cocinero la suma al dejar un producto y el cliente la lee y la resta al coger
+- la caja (`pizzasVendidas`, `bocadillosVendidos` y `recaudado`), puede haber varios clientes sumando a la vez; el main solo la lee al final
+- si esta abierto (`abierto`): la cambia el main al cerrar y la leen pizzero y bocatero
 
 ---
 
@@ -49,33 +51,38 @@ Va a ver un semaforo para cantidad de pizzas, otro para cantidad de bocatas, y o
 
 ```text
 cliente run()
-    int tipoProducto
-    String Producto
+    m = al azar pizzas o bocadillos
+    quiero = al azar de 1 a 4
+    tengo = 0
+    dormir 10 segundos                      (se decide)
 
-    tipoProducto = random(0, 1)
+    mientras tengo < quiero
+        m.sem.acquire()                     <-- entra al mostrador
+        necesito = quiero - tengo
+        si necesito > m.disponibles
+            cojo = m.disponibles            (coge todos los que hay)
+            tengo = tengo + m.disponibles
+            m.disponibles = 0
+        si no
+            cojo = necesito                 (coge solo los que le faltan)
+            tengo = tengo + necesito
+            m.disponibles = m.disponibles - necesito
+        m.sem.release()                     <-- sale del mostrador
 
-    if tipoProducto == 1 {
-        Producto = "pizza"
-    } else {
-        Producto = "bocata
-    }
+        escribir cuántos ha cogido (cojo)   (fuera del semáforo)
 
-    if Producto == pizza and CantidadPizza > 0{
-        sem.acquire()
-        CantidadPizza--
-        sem.release()
-    }
+        si tengo < quiero
+            dormir 10 segundos              (fuera del semáforo)
 
-    if Producto == bocata and CantidadBocata > 0{
-        sem.acquire()
-        CantidadBocata--
-        sem.release()
-    }
+    semCaja.acquire()                       <-- entra a la caja
+    sumar quiero a pizzasVendidas o bocadillosVendidos
+    recaudado = recaudado + quiero * m.precio
+    semCaja.release()                       <-- sale de la caja
 
-
-    
-
+    escribir cuánto ha pagado y despedirse
 ```
+
+La comprobación de cuántos hay se hace después del `acquire()`: si se mirase antes, otro cliente podría llevárselos entre la comprobación y el `acquire()`.
 
 ---
 
@@ -85,6 +92,10 @@ cliente run()
 
 **Respuesta:**
 
+Después de soltarlo (después del `release()`).
+
+Si esperase con el mostrador cogido, nadie más podría entrar durante esos 10 segundos: ni los otros clientes, ni el cocinero para dejar productos. Así el cliente estaría esperando a que se llene un mostrador que él mismo está bloqueando, y los demás clientes se quedarían parados sin motivo.
+
 ---
 
 ## 6. Cierre del restaurante
@@ -92,3 +103,7 @@ cliente run()
 > ¿Cómo se entera el pizzero de que el restaurante ha cerrado? ¿Cuándo y quién lo cierra?
 
 **Respuesta:**
+
+Lo cierra el main, poniendo `abierto = false`, cuando ya ha hecho `join()` de todos los clientes, es decir, cuando se ha ido el último.
+
+El pizzero se entera porque su bucle es `while (abierto)`: cuando termina la pizza que tenía a medias vuelve a comprobar la condición, ve que es `false`, sale del bucle y se va a casa. Esa última pizza no se vende. Después el main hace `join()` del pizzero y del bocatero y saca el resumen.
