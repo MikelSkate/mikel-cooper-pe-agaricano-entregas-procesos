@@ -20,7 +20,7 @@ import java.util.concurrent.Semaphore;
 
 public class Restaurante {
 
-    static int SEGUNDO = 1000;              // ms que dura "1 segundo" de la práctica
+    static int SEGUNDO = 50;              // ms que dura "1 segundo" de la práctica
 
     static Mostrador pizzas;                // los dos mostradores (se crean en el main)
     static Mostrador bocadillos;
@@ -52,18 +52,27 @@ public class Restaurante {
 
         // Dice qué va a hacer y después duerme "segundos".
         void paso(String queHace, int segundos) throws InterruptedException {
-            // COMPLETAR 4: escribe "PIZZERO: " + queHace y duerme segundos * SEGUNDO
-
+            System.out.println("Pizzero: " + queHace +  " durante " + segundos);
+            sleep(segundos * SEGUNDO);
         }
 
         @Override
         public void run() {
-            // COMPLETAR 5: mientras el restaurante esté abierto:
-            //   - los 3 pasos con paso(...): estirar la masa (2), poner los
-            //     ingredientes (1), cocinar la pizza (5)
-            //   - deja la pizza: suma 1 a pizzas.disponibles, PROTEGIDO con
-            //     pizzas.sem (acquire / release), y escribe cuántas hay
-            //   paso() y acquire() obligan a usar try/catch.
+
+            while (abierto) {
+                try {
+                    paso("estirar masa", 2);
+                    paso("poner ingredientes", 1);
+                    paso("cocinar la pizza", 5);
+                    pizzas.sem.acquire();
+                    pizzas.disponibles++;
+                    int pizzasEnMostrador = pizzas.disponibles;
+                    pizzas.sem.release();
+                    System.out.println("PIZZERO: dejo una pizza en el mostrador, ahora hay " + pizzasEnMostrador);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
 
             System.out.println("PIZZERO: el restaurante ha cerrado, me voy a casa");
         }
@@ -72,15 +81,27 @@ public class Restaurante {
     static class Bocatero extends Thread {
 
         void paso(String queHace, int segundos) throws InterruptedException {
-            // COMPLETAR 6a: igual que en el Pizzero, con "BOCATERO: "
-
+            System.out.println("Bocatero: " + queHace +  " durante " + segundos);
+            sleep(segundos * SEGUNDO);
         }
 
         @Override
         public void run() {
-            // COMPLETAR 6b: igual que el Pizzero, con 4 pasos: cortar el pan (1),
-            //   poner mayonesa (1), poner el resto de ingredientes (2),
-            //   envolver el bocadillo (3). Lo deja en "bocadillos".
+            while (abierto) {
+                try {
+                    paso("cortar el pan", 1);
+                    paso("poner mayonesa en el pan", 1);
+                    paso("poner resto de ingredientes", 2);
+                    paso("envolver el bocadillo", 3);
+                    bocadillos.sem.acquire();
+                    bocadillos.disponibles++;
+                    int bocadillosEnMostrador = bocadillos.disponibles;
+                    bocadillos.sem.release();
+                    System.out.println("BOCATERO: dejo un bocata en el mostrador, ahora hay " + bocadillosEnMostrador);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
 
             System.out.println("BOCATERO: el restaurante ha cerrado, me voy a casa");
         }
@@ -133,16 +154,25 @@ public class Restaurante {
         System.out.print("¿Cuántos clientes entran hoy? ");
         int numClientes = sc.nextInt();
 
-        // COMPLETAR 1: crea los 3 semáforos con 1 permiso (uno por mostrador y
-        //   el de la caja) y los dos mostradores:
-        //   new Mostrador("pizza", 12, ...) y new Mostrador("bocadillo", 6, ...)
+        semCaja = new Semaphore(1);
+        Semaphore semMostradorPizzas = new Semaphore(1);
+        Semaphore semMostradorBocatas = new Semaphore(1); 
 
+        pizzas = new Mostrador ("pizza", 12, semMostradorPizzas);
+        bocadillos = new Mostrador ("bocadillo", 6, semMostradorBocatas);
+        
+        Pizzero pizzero = new Pizzero();
+        pizzero.start();
 
-        // COMPLETAR 2: crea el Pizzero y el Bocatero y arráncalos
+        Bocatero bocatero = new Bocatero();
+        bocatero.start();
 
-
-        // COMPLETAR 3: crea numClientes clientes (numerados desde 1), guárdalos
-        //   en un array y arráncalos
+        Cliente[] clientes = new Cliente[numClientes];
+        for (int i = 0; i < clientes.length; i++) {
+            Cliente cliente = new Cliente(i + 1);
+            clientes[i] = cliente;
+            cliente.start();
+        }
 
 
         // COMPLETAR 10: espera a que terminen TODOS los clientes (join), cierra
