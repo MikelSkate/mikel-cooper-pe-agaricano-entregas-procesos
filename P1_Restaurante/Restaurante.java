@@ -161,6 +161,7 @@ public class Restaurante {
         pizzas = new Mostrador ("pizza", 12, semMostradorPizzas);
         bocadillos = new Mostrador ("bocadillo", 6, semMostradorBocatas);
         
+
         Pizzero pizzero = new Pizzero();
         pizzero.start();
 
